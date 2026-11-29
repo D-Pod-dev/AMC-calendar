@@ -28,8 +28,6 @@ def fetch_theatre_list():
 
 
 def lookup_theatres(query: str, search_by:str = "city", count: int = 10):
-    global SITEMAP_THEATRES_XML, theatres_list
-
     # load theatres if not loaded yet
     if SITEMAP_THEATRES_XML is None:
         fetch_theatre_list()
