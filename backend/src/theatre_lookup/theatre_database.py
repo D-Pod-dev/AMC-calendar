@@ -1,4 +1,5 @@
 import json
+import time
 import xml.etree.ElementTree as ET
 from datetime import UTC
 from datetime import datetime as dt
@@ -17,8 +18,23 @@ def _str_to_date(str: str) -> dt:
 def _get_current_time() -> str:
     return dt.now(UTC).strftime(TIME_FORMAT_STR) # sitemap generation timestamp is in utc
 
-def get_sitemap():
-    sitemap_str = requests.get("https://www.fandango.com/sitemap-theaters-01.xml").text
+def get_sitemap(max_retries:int=5):
+    for attempt in range(max_retries):
+        try:
+            response = requests.get("https://www.fandango.com/sitemap-theaters-01.xml")
+            response.raise_for_status()
+
+            break
+
+        except requests.exceptions.HTTPError:
+            print(f"Something went wrong. Retrying in {5*attempt} seconds")
+            time.sleep(20 + attempt*5)
+            continue
+    
+    if response.status_code != 200:
+        raise Exception("Could not get sitemap")  # noqa: TRY002
+    
+    sitemap_str = response.text
     sitemap = ET.fromstring(sitemap_str)
     
     # clean up STUPID NAMESPACES
@@ -42,6 +58,11 @@ def pull_theatre_data(html):
 
     return json.loads(soup.find("script", type="application/ld+json").text)
 
+def render_progress_bar(i:int, total:int, width:int=20):
+    ratio = i/total
+    filled = int(width*ratio)
+    return f"[{"="*(filled) + " "*(width-filled)}] {int(100*ratio)}% ({i}/{total})"
+
 class SyncDatabase:
     def __init__(self):
         self.json_path = Path(__file__).parent / "fandango_theatres.json"
@@ -49,12 +70,12 @@ class SyncDatabase:
         with open(self.json_path) as db:
             self.db_data = json.load(db)
 
-    def run(self):
+    def run(self, force_update=False):
         print("Loading sitemap...", end=" ")
         self.sitemap, self.sitemap_metadata = get_sitemap()
         print("Complete")
 
-        if self.is_out_of_date():
+        if self.is_out_of_date() or force_update:
             print("Database is out of date.")
             self.start_time = dt.now()  # noqa: DTZ005
 
@@ -80,11 +101,8 @@ class SyncDatabase:
         num_theatres = int(self.sitemap_metadata["num_theatres"])
 
         print("Loading theatre data...")
+        print(render_progress_bar(0, num_theatres), end="\r")
         for i, url in enumerate(self.sitemap_urls):
-            i += 1
-            progress_bar= f"[{"="*(int(20*i/num_theatres)) + " "*(20-int(20*(i/num_theatres)))}] {int(100*i/num_theatres)}% ({i+1}/{num_theatres})"
-            print(progress_bar, end="\r")
-
             response = requests.get(url)
 
             if response.status_code == 200:
@@ -92,6 +110,8 @@ class SyncDatabase:
                 data.pop("url")
 
                 self.new_theatres[url] = data
+
+            print(render_progress_bar(i, num_theatres), end="\r")
 
         print("\nTheatre loading complete.")
 
