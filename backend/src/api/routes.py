@@ -24,9 +24,9 @@ async def theatre_lookup(query:str, searchBy:str, resultCount:int = 10):
         )
 
 @router.get("/api/get-theatre-by-id")
-async def get_theatre_by_id(theatreId):
+async def get_theatre_by_url(theatreURL):
     try:
-        return get_theatre(theatreId)
+        return get_theatre(theatreURL)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(
             status_code=500,

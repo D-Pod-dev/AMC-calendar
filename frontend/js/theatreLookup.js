@@ -21,13 +21,13 @@ export function updateSelectedTheatreDisplay() {
     
     document.getElementById('selected-theatre-message').innerHTML = 
     (selectedTheatre !== null) ? 
-    `<b>Theatre:</b> ${selectedTheatre.title}`
+    `<b>Theatre:</b> ${selectedTheatre.name}`
     : 'No theatre selected yet.';
 
     if (selectedTheatre === null) { document.getElementById('open-theatre-lookup-button').focus(); };
 };
 
-export async function populateTheatreSidebar(theatreId) {
+export async function populateTheatreSidebar(theatreURL) {
     const theatreSidebar = document.getElementById('infobar');
     const header = theatreSidebar.querySelector('header');
     const dataContainer = theatreSidebar.querySelector('section');
@@ -35,15 +35,15 @@ export async function populateTheatreSidebar(theatreId) {
 
     theatreSidebar.hidden = false;
     
-    const response = await fetch(`/api/get-theatre-by-id?${new URLSearchParams({ theatreId })}`);
+    const response = await fetch(`/api/get-theatre-by-id?${new URLSearchParams({ theatreURL })}`);
     const theatre = await response.json();
     displayDebugData(theatre)
     
     dataContainer.innerHTML = '';
-    header.querySelector('h2').textContent = theatre.title;
-    header.querySelector('#amc-link').href = theatre.url;
+    header.querySelector('h2').textContent = theatre.name;
+    header.querySelector('#fandango-link').href = theatre.url;
 
-    const address = `${theatre.addressLine1}, ${capitalCase(theatre.city)}, ${theatre.state}`;
+    const address = `${theatre.address.streetAddress}, ${theatre.address.addressLocality}, ${theatre.address.addressRegion}`;
     dataTemplate.querySelector('#address').textContent = address;
     
     dataTemplate.querySelector('#select-theatre-button').onclick = () => {
@@ -98,10 +98,10 @@ export function displayTheatreResults(theatres) {
                 : ""
             )
             + // render theater result (this iterates through results, remember?)
-            `<li><button onclick="populateTheatreSidebar(${theatre.theatreId});">
-                <b>${theatre.title}</b>
+            `<li><button onclick="populateTheatreSidebar('${theatre.url}');">
+                <b>${theatre.name}</b>
                  - 
-                ${capitalCase(theatre.city)}
+                ${theatre.address.addressLocality}
             </button></li>`
             +
             ( // close less relevant results details if it's the last result AND there were imperfect matches
