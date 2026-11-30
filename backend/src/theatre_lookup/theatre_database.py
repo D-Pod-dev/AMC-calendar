@@ -5,26 +5,11 @@ from datetime import datetime as dt
 from pathlib import Path
 
 import requests
-from lookup_theatres import print_xml
+from bs4 import BeautifulSoup
+
+# from lookup_theatres import print_xml
 
 TIME_FORMAT_STR = "%m/%d/%Y %I:%M:%S %p"
-
-def get_sitemap():
-    sitemap = requests.get("https://www.fandango.com/sitemap-theaters-01.xml").text
-
-    metadata = (
-        sitemap
-        .split("<!-- ** ")[1]
-        .split(" ** -->")[0]
-        .split(", ")[:2]
-    )
-
-    sitemap_data = { 
-        ["last_updated", "num_theatres"][i]: metadata_field.split(": ")[1]
-            for i, metadata_field in enumerate(metadata)
-        }
-
-    return sitemap, sitemap_data
 
 def _str_to_date(str: str) -> dt:
     return dt.strptime(str, TIME_FORMAT_STR)  # noqa: DTZ007
@@ -32,36 +17,98 @@ def _str_to_date(str: str) -> dt:
 def _get_current_time() -> str:
     return dt.now(UTC).strftime(TIME_FORMAT_STR) # sitemap generation timestamp is in utc
 
-def update_database(sitemap_str: str, db_data):
+def get_sitemap():
+    sitemap_str = requests.get("https://www.fandango.com/sitemap-theaters-01.xml").text
     sitemap = ET.fromstring(sitemap_str)
-
+    
     # clean up STUPID NAMESPACES
     for e in sitemap.iter():
         if "{" in e.tag:
             e.tag = e.tag.split("}", 1)[1]
 
-    sitemap_urls = [url.find("loc").text for url in sitemap]
-    db_urls = [theatre["url"] for theatre in db_data["theatres"]]
+    metadata = { 
+        ["last_updated", "num_theatres"][i]: metadata_field.split(": ")[1]
+        for i, metadata_field in enumerate(sitemap_str
+            .split("<!-- ** ")[1]
+            .split(" ** -->")[0]
+            .split(", ")[:2]
+        )
+    }
 
-    added_urls = set(sitemap_urls) - set(db_urls)
-    removed_urls = set(db_urls) - set(sitemap_urls)
+    return sitemap, metadata
 
-    print(f"{len(added_urls)} urls added")
-    print(f"{len(removed_urls)} urls removed")
+def pull_theatre_data(html):
+    soup = BeautifulSoup(html, "html.parser")
 
-def main():
-    sitemap, sitemap_data = get_sitemap()
+    return json.loads(soup.find("script", type="application/ld+json").text)
 
-    json_path = Path(__file__).parent / "fandango_theatres.json"
-    with open(json_path) as db:
-        db_data = json.load(db)
-        
-        if _str_to_date(sitemap_data["last_updated"]) > _str_to_date(db_data["last_updated"]):
-            print("! Database is out of date !")
-            update_database(sitemap, db_data)
-            
+class SyncDatabase:
+    def __init__(self):
+        self.json_path = Path(__file__).parent / "fandango_theatres.json"
+
+        with open(self.json_path) as db:
+            self.db_data = json.load(db)
+
+    def run(self):
+        print("Loading sitemap...", end=" ")
+        self.sitemap, self.sitemap_metadata = get_sitemap()
+        print("Complete")
+
+        if self.is_out_of_date():
+            print("Database is out of date.")
+
+            self.get_new_theatres()
+            self.update_database()
+
+            print("Database update complete")
         else:
-            print("Database is up to date")
+            print("Sitemap is up to date.")
+        
+    def is_out_of_date(self) -> bool:
+        return (
+            _str_to_date(self.sitemap_metadata["last_updated"]) > 
+            _str_to_date(self.db_data["last_updated"])
+        )
+
+    def get_new_theatres(self):
+        print("Getting new urls...", end=" ")
+        self.sitemap_urls = {url.find("loc").text for url in self.sitemap}
+        print("Complete")
+
+        self.new_theatres = {}
+        num_theatres = int(self.sitemap_metadata["num_theatres"])
+
+        print("Loading theatre data...")
+        for i, url in enumerate(self.sitemap_urls):
+            i += 1
+            progress_bar= f"[{"="*(int(20*i/num_theatres)) + " "*(20-int(20*(i/num_theatres)))}] {int(100*i/num_theatres)}% ({i+1}/{num_theatres})"
+            print(progress_bar, end="\r")
+
+            response = requests.get(url)
+
+            if response.status_code == 200:
+                data = pull_theatre_data(response.text)
+                data.pop("url")
+
+                self.new_theatres[url] = data
+
+        print("\nTheatre loading complete.")
+
+    def update_database(self):
+        print("Constructing new database...", end=" ")
+        self.new_db = {
+            "last_updated": _get_current_time(),
+            "num_theatres": len(self.new_theatres),
+            "theatres": self.new_theatres
+        }
+        print("Complete")
+
+        print("Writing database to file...")
+        with open(self.json_path, "w") as db:
+            json.dump(self.new_db, db, indent=4)
+        
+        print("Complete.")
 
 if __name__ == "__main__":
-    main()
+    SyncDatabase().run()
+    
