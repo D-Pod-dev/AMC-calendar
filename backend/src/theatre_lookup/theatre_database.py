@@ -56,11 +56,12 @@ class SyncDatabase:
 
         if self.is_out_of_date():
             print("Database is out of date.")
+            self.start_time = dt.now()  # noqa: DTZ005
 
             self.get_new_theatres()
             self.update_database()
 
-            print("Database update complete")
+            print(f"Database update complete in {dt.now()-self.start_time}")  # noqa: DTZ005
         else:
             print("Sitemap is up to date.")
         
@@ -111,4 +112,3 @@ class SyncDatabase:
 
 if __name__ == "__main__":
     SyncDatabase().run()
-    
