@@ -84,7 +84,7 @@ class SyncDatabase:
 
             print(f"Database update complete in {dt.now()-self.start_time}")  # noqa: DTZ005
         else:
-            print("Sitemap is up to date.")
+            print("Database is up to date.")
         
     def is_out_of_date(self) -> bool:
         return (
