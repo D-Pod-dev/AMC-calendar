@@ -136,9 +136,13 @@ main {
             
             transition: 0.1s ease-in-out;
             
-            &:hover, &:focus-visible {
+            &:hover, &:focus-visible, &:disabled {
                 background-color: color-mix(in srgb, var(--accent-color) 20%, transparent);
                 color: var(--main-color);
+            }
+
+            &:disabled {
+                cursor: default;
             }
         }
     }
@@ -277,6 +281,23 @@ a {
         border-color: var(--disabled-color);
         cursor: not-allowed;
         pointer-events: none;
+    }
+}
+
+.theatre {
+    display: inline-block;
+    text-align: left;
+    
+    background-color: transparent;
+    border: none;
+    padding: 1px;
+    margin: 0;
+
+    color: var(--link-color);
+
+    &:hover, &:focus-visible {
+        background-color: transparent !important;
+        color: var(--link-hover-color);
     }
 }
 
@@ -540,21 +561,8 @@ pre {
         li {
             margin-left: 2rem;
 
-            button {
-                display: block;
-                text-align: left;
-                
-                background-color: transparent;
-                border: none;
+            .theatre {
                 margin: 0;
-
-                &:hover, &:focus-visible {
-                    color: color-mix(
-                        in srgb,
-                        var(--accent-color) 75%,
-                        var(--main-color)
-                    );
-                }
             }
         }
         

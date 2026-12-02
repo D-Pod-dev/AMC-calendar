@@ -21,7 +21,7 @@ export function updateSelectedTheatreDisplay() {
     
     document.getElementById('selected-theatre-message').innerHTML = 
     (selectedTheatre !== null) ? 
-    `<b>Theatre:</b> ${selectedTheatre.name}`
+    `<b>Your Theatre:</b> <button onclick="populateTheatreSidebar('${selectedTheatre.url}')" class="theatre">${selectedTheatre.name}</button>`
     : 'No theatre selected yet.';
 
     if (selectedTheatre === null) { document.getElementById('open-theatre-lookup-button').focus(); };
@@ -29,9 +29,13 @@ export function updateSelectedTheatreDisplay() {
 
 export async function populateTheatreSidebar(theatreURL) {
     const theatreSidebar = document.getElementById('infobar');
+    
     const header = theatreSidebar.querySelector('header');
+    const heading = header.querySelector('h2')
+    
     const dataContainer = theatreSidebar.querySelector('section');
     const dataTemplate = theatreSidebar.querySelector('#theatre-info-template').content.cloneNode(true);
+    const selectTheatreButton = dataTemplate.querySelector('#select-theatre-button');
 
     theatreSidebar.hidden = false;
     
@@ -40,17 +44,25 @@ export async function populateTheatreSidebar(theatreURL) {
     displayDebugData(theatre)
     
     dataContainer.innerHTML = '';
-    header.querySelector('h2').textContent = theatre.name;
+    heading.textContent = theatre.name;
     header.querySelector('#fandango-link').href = theatre.url;
 
     const address = `${theatre.address.streetAddress}, ${theatre.address.addressLocality}, ${theatre.address.addressRegion}`;
     dataTemplate.querySelector('#address').textContent = address;
     
-    dataTemplate.querySelector('#select-theatre-button').onclick = () => {
-        localStorage.setItem("selectedTheatre", JSON.stringify(theatre));
-        console.log(JSON.parse(localStorage.getItem('selectedTheatre')).title);
-        updateSelectedTheatreDisplay();
-    };
+    if (localStorage.getItem("selectedTheatre")!==null && JSON.parse(localStorage.getItem("selectedTheatre")).url === theatreURL) {
+        selectTheatreButton.textContent = "Theatre Selected";
+        selectTheatreButton.disabled = true;
+    } else {
+        selectTheatreButton.textContent = "Select This Theatre";
+        selectTheatreButton.disabled = false;
+
+        selectTheatreButton.onclick = () => {
+            localStorage.setItem("selectedTheatre", JSON.stringify(theatre));
+            console.log(JSON.parse(localStorage.getItem('selectedTheatre')).title);
+            updateSelectedTheatreDisplay();
+        };
+    }
 
     dataContainer.append(dataTemplate);
 
@@ -98,7 +110,7 @@ export function displayTheatreResults(theatres) {
                 : ""
             )
             + // render theater result (this iterates through results, remember?)
-            `<li><button onclick="populateTheatreSidebar('${theatre.url}');">
+            `<li><button class="theatre" onclick="populateTheatreSidebar('${theatre.url}');">
                 <b>${theatre.name}</b>
                  - 
                 ${theatre.address.addressLocality}

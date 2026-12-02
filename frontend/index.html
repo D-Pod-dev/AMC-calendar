@@ -12,7 +12,7 @@
     <main>
         <h1>AMC Calendar</h1>
         <div id="selected-theatre-status">
-            <label for="open-theatre-lookup-button" id="selected-theatre-message">Loading theatre...</label>
+            <span id="selected-theatre-message">Loading theatre...</span>
             <button id="open-theatre-lookup-button" onclick="
                 document.getElementById('theatre-lookup').hidden=false;
                 document.getElementById('theatre-query-input').focus();
@@ -21,10 +21,6 @@
         </div>
 
         <section id="theatre-lookup" hidden>
-            <button class="close-button" onclick="document.getElementById('theatre-lookup').hidden=true;">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-
             <label for="theatre-query-input">Search for a theatre by
                 <select id="search-by-input" onchange="document.getElementById('theatre-query-input').placeholder=`Enter theatre ${document.getElementById('search-by-input').value}`">
                     <option value="city">city</option>
@@ -34,10 +30,14 @@
             <input id="theatre-query-input" type="text" placeholder='Enter theatre city'>
             <button id="theatre-search-button" onclick="lookupTheatres()">Search</button>
             <details id="theatre-lookup-options">
-                <summary>Advanced options</summary>
-                    <label for="theatre-result-count">Number of results:</label>
-                    <input id="theatre-result-count" type="number" min="1" value="10" placeholder="e.g. 10">
+                <summary>More options</summary>
+                <label for="theatre-result-count">Number of results:</label>
+                <input id="theatre-result-count" type="number" min="1" value="10" placeholder="e.g. 10">
             </details>
+            <button class="close-button" onclick="document.getElementById('theatre-lookup').hidden=true;">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
             <hr>
             <section id="theatre-results"></section>
         </section>    
@@ -49,7 +49,7 @@
         </button>
 
         <header>
-            <h2>Info</h2>
+            <h2>Loading...</h2>
             <a href="https://fandango.com/" id="fandango-link" class="link-chip">Fandango</a>
         </header>
         <section></section>
