@@ -24,6 +24,11 @@ export function updateSelectedTheatreDisplay() {
     `<b>Your Theatre:</b> <button onclick="populateTheatreSidebar('${selectedTheatre.url}')" class="theatre">${selectedTheatre.name}</button>`
     : 'No theatre selected yet.';
 
+    const selectTheatreButton = document.getElementById("select-theatre-button");
+
+    selectTheatreButton.textContent = "Theatre Selected";
+    selectTheatreButton.disabled = true;
+
     if (selectedTheatre === null) { document.getElementById('open-theatre-lookup-button').focus(); };
 };
 
