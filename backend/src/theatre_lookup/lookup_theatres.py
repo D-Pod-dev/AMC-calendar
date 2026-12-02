@@ -34,7 +34,8 @@ def lookup_theatres(query: str, search_by:str = "city", count: int = 10):
         } for theatre_url in theatres_list),
 
         key=lambda theatre: theatre["ratio"],
-            reverse=True)
+        reverse=True
+    )
 
     return matches[:count]
 

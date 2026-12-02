@@ -76,7 +76,7 @@ class SyncDatabase:
         print("Complete")
 
         if self.is_out_of_date() or force_update:
-            print("Database is out of date.")
+            print("Database is out of date. Proceeding with update.")
             self.start_time = dt.now()  # noqa: DTZ005
 
             self.get_new_theatres()
@@ -98,8 +98,8 @@ class SyncDatabase:
         print("Complete")
 
         self.new_theatres = {}
-        num_theatres = int(self.sitemap_metadata["num_theatres"])
 
+        num_theatres = int(self.sitemap_metadata["num_theatres"])
         print("Loading theatre data...")
         print(render_progress_bar(0, num_theatres), end="\r")
         for i, url in enumerate(self.sitemap_urls):
@@ -115,12 +115,36 @@ class SyncDatabase:
 
         print("\nTheatre loading complete.")
 
+    def get_theatre_chains(self):
+        self.theatre_chains = {}
+
+        num_theatres = len(self.new_theatres)
+        print("Compiling list of theatre chains...")
+        print(render_progress_bar(0, num_theatres), end="\r")
+        for i, theatre_url in enumerate(self.new_theatres):
+            theatre_chain = self.db_data["theatres"][theatre_url]["branchCode"]
+            try:
+                self.theatre_chains[theatre_chain] += 1
+            except KeyError:
+                self.theatre_chains[theatre_chain] = 1
+
+            print(render_progress_bar(i+1, num_theatres), end="\r")
+
+        self.theatre_chains= dict(sorted(
+            self.theatre_chains.items(),
+            key=lambda chain: chain[1],
+            reverse=True
+        ))
+
+        print("Complete.")
+
     def update_database(self):
         print("Constructing new database...", end=" ")
         self.new_db = {
             "last_updated": _get_current_time(),
             "num_theatres": len(self.new_theatres),
-            "theatres": self.new_theatres
+            "theatres": self.new_theatres,
+            "theatre_chains": self.theatre_chains
         }
         print("Complete")
 
@@ -131,4 +155,14 @@ class SyncDatabase:
         print("Complete.")
 
 if __name__ == "__main__":
-    SyncDatabase().run()
+    sync = SyncDatabase()
+
+    ## GET THEATRE CHAINS ONLY
+    # sync.new_theatres = sync.db_data["theatres"]
+    # sync.get_theatre_chains()
+    # print("Theatres chains:")
+    # print(sync.theatre_chains)
+    # if 'y' in input("Type y to update database, Enter to cancel: ").lower():
+    #     sync.update_database()
+
+    sync.run()
