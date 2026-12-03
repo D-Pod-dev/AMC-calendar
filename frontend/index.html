@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AMC Calendar</title>
+    <title>Movie Calendar</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <base target="_blank">
 </head>
 <body>
     <main>
-        <h1>AMC Calendar</h1>
+        <h1>Movie Calendar</h1>
         <div id="selected-theatre-status">
             <span id="selected-theatre-message">Loading theatre...</span>
             <button id="open-theatre-lookup-button" onclick="
@@ -31,15 +31,30 @@
             <button id="theatre-search-button" onclick="lookupTheatres()">Search</button>
             <details id="theatre-lookup-options">
                 <summary>More options</summary>
-                <label for="theatre-result-count">Number of results:</label>
-                <input id="theatre-result-count" type="number" min="1" value="10" placeholder="e.g. 10">
+                <!-- <p> -->
+                    <label for="theatre-result-count">Number of results:</label>
+                    <input id="theatre-result-count" type="number" min="1" value="10" placeholder="e.g. 10">
+                <!-- </p> -->
+                <!-- THEATRE FILTER FOR LATER -->
+                <!-- <p>
+                    <br>
+                    <select id="filter-by-theatre-chain">
+                        <option value="" disabled selected hidden>Filter by theatre chain</option>
+                        <option value="AMC">AMC</option>
+                        <option value="Regal">Regal</option>
+                    </select>
+                </p> -->
             </details>
             <button class="close-button" onclick="document.getElementById('theatre-lookup').hidden=true;">
                 <i class="fa-solid fa-xmark"></i>
             </button>
             
             <hr>
-            <section id="theatre-results"></section>
+            <section id="theatre-results" hidden>
+                <h2>Theatre Results:</h2>
+                <ol id="theatre-list"></ol>
+            </section>
+            
         </section>    
     </main>
 

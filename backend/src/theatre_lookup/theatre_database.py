@@ -51,14 +51,17 @@ def get_sitemap(max_retries:int=5):
         )
     }
 
-    return sitemap, metadata
+    return {
+        "data": sitemap, 
+        "metadata": metadata
+    }
 
 def pull_theatre_data(html):
     soup = BeautifulSoup(html, "html.parser")
 
     return json.loads(soup.find("script", type="application/ld+json").text)
 
-def render_progress_bar(i:int, total:int, width:int=20):
+def construct_progress_bar(i:int, total:int, width:int=20):
     ratio = i/total
     filled = int(width*ratio)
     return f"[{"="*(filled) + " "*(width-filled)}] {int(100*ratio)}% ({i}/{total})"
@@ -70,9 +73,11 @@ class SyncDatabase:
         with open(self.json_path) as db:
             self.db_data = json.load(db)
 
+        self.theatres = self.db_data["theatres"]
+
     def run(self, force_update=False):
         print("Loading sitemap...", end=" ")
-        self.sitemap, self.sitemap_metadata = get_sitemap()
+        self.save_sitemap()
         print("Complete")
 
         if self.is_out_of_date() or force_update:
@@ -85,23 +90,30 @@ class SyncDatabase:
             print(f"Database update complete in {dt.now()-self.start_time}")  # noqa: DTZ005
         else:
             print("Database is up to date.")
+
+    def load_sitemap(self):
+        self.sitemap = get_sitemap();
         
     def is_out_of_date(self) -> bool:
         return (
-            _str_to_date(self.sitemap_metadata["last_updated"]) > 
+            _str_to_date(self.sitemap["metadata"]["last_updated"]) > 
             _str_to_date(self.db_data["last_updated"])
         )
 
     def get_new_theatres(self):
         print("Getting new urls...", end=" ")
-        self.sitemap_urls = {url.find("loc").text for url in self.sitemap}
+        
+        if not hasattr(self, "sitemap"):
+            self.load_sitemap()
+        
+        self.sitemap_urls = {url.find("loc").text for url in self.sitemap["data"]}
         print("Complete")
 
-        self.new_theatres = {}
+        self.theatres = {}
 
-        num_theatres = int(self.sitemap_metadata["num_theatres"])
+        num_theatres = int(self.sitemap["metadata"]["num_theatres"])
         print("Loading theatre data...")
-        print(render_progress_bar(0, num_theatres), end="\r")
+        print(construct_progress_bar(0, num_theatres), end="\r")
         for i, url in enumerate(self.sitemap_urls):
             response = requests.get(url)
 
@@ -109,42 +121,71 @@ class SyncDatabase:
                 data = pull_theatre_data(response.text)
                 data.pop("url")
 
-                self.new_theatres[url] = data
+                self.theatres[url] = data
 
-            print(render_progress_bar(i, num_theatres), end="\r")
+            print(construct_progress_bar(i+1, num_theatres), end="\r")
 
         print("\nTheatre loading complete.")
+
+    def get_theatre_facets(self):
+        print("Compiling theatre facets...")
+
+        self.get_theatre_chains()
+        self.get_theatre_cities()
 
     def get_theatre_chains(self):
         self.theatre_chains = {}
 
-        num_theatres = len(self.new_theatres)
+        num_theatres = len(self.theatres)
         print("Compiling list of theatre chains...")
-        print(render_progress_bar(0, num_theatres), end="\r")
-        for i, theatre_url in enumerate(self.new_theatres):
+        print(construct_progress_bar(0, num_theatres), end="\r")
+        for i, theatre_url in enumerate(self.theatres):
             theatre_chain = self.db_data["theatres"][theatre_url]["branchCode"]
-            try:
-                self.theatre_chains[theatre_chain] += 1
-            except KeyError:
-                self.theatre_chains[theatre_chain] = 1
+            
+            self.theatre_chains[theatre_chain] = self.theatre_chains.get(theatre_chain, 0) + 1
 
-            print(render_progress_bar(i+1, num_theatres), end="\r")
+            print(construct_progress_bar(i+1, num_theatres), end="\r")
 
         self.theatre_chains= dict(sorted(
             self.theatre_chains.items(),
-            key=lambda chain: chain[1],
+            key=lambda item: item[1],
             reverse=True
         ))
 
+        print("Complete.")
+
+    def get_theatre_cities(self):
+        self.theatre_cities = {}
+
+        num_theatres = len(self.theatres)
+        print("compiling list of theatre cities...")
+        print(construct_progress_bar(0, num_theatres), end="\r")
+        for i, theatre_url in enumerate(self.theatres):
+            theatre_address = self.db_data["theatres"][theatre_url]["address"]
+            theatre_city_str = f"{theatre_address["addressLocality"]}, {theatre_address["addressRegion"]}"
+
+            self.theatre_cities[theatre_city_str] = self.theatre_cities.get(theatre_city_str, 0) + 1
+
+            print(construct_progress_bar(i+1, num_theatres), end="\r")
+
+        self.theatre_cities = dict(sorted(
+            self.theatre_cities.items(),
+            key=lambda item: item[1],
+            reverse=True
+        ))
+        
         print("Complete.")
 
     def update_database(self):
         print("Constructing new database...", end=" ")
         self.new_db = {
             "last_updated": _get_current_time(),
-            "num_theatres": len(self.new_theatres),
-            "theatres": self.new_theatres,
-            "theatre_chains": self.theatre_chains
+            "num_theatres": len(self.theatres),
+            "theatres": self.theatres,
+            "facets": {
+                "theatre_chains": self.theatre_chains,
+                "cities": self.theatre_cities
+            }
         }
         print("Complete")
 
@@ -157,12 +198,8 @@ class SyncDatabase:
 if __name__ == "__main__":
     sync = SyncDatabase()
 
-    ## GET THEATRE CHAINS ONLY
-    # sync.new_theatres = sync.db_data["theatres"]
-    # sync.get_theatre_chains()
-    # print("Theatres chains:")
-    # print(sync.theatre_chains)
-    # if 'y' in input("Type y to update database, Enter to cancel: ").lower():
-    #     sync.update_database()
+    # GET THEATRE FACETS ONLY
+    # sync.get_theatre_facets()
+    # sync.update_database()
 
     sync.run()

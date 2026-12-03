@@ -26,8 +26,10 @@ export function updateSelectedTheatreDisplay() {
 
     const selectTheatreButton = document.getElementById("select-theatre-button");
 
-    selectTheatreButton.textContent = "Theatre Selected";
-    selectTheatreButton.disabled = true;
+    if (selectTheatreButton) {
+        selectTheatreButton.textContent = "Theatre Selected";
+        selectTheatreButton.disabled = true;
+    }
 
     if (selectedTheatre === null) { document.getElementById('open-theatre-lookup-button').focus(); };
 };
@@ -64,7 +66,6 @@ export async function populateTheatreSidebar(theatreURL) {
 
         selectTheatreButton.onclick = () => {
             localStorage.setItem("selectedTheatre", JSON.stringify(theatre));
-            console.log(JSON.parse(localStorage.getItem('selectedTheatre')).title);
             updateSelectedTheatreDisplay();
         };
     }
@@ -84,12 +85,11 @@ export function displayTheatreResults(theatres) {
     // minimum ratio value that defines what results are matches
     const relevanceCutoff = 75;
     
-    let resultsContainer = document.getElementById('theatre-results');
+    const resultsContainer = document.getElementById('theatre-list');
+
+    document.getElementById("theatre-results").hidden = false;
     
-    resultsContainer.innerHTML = 
-        "<h2>Theatre Results:</h2>"
-        +"<ol id='theatre-list'>"
-        +theatres.map((theatre, index) =>     
+    resultsContainer.innerHTML = theatres.map((theatre, index) =>     
             ( // if the first result's ratio is less than the relevance cutoff - no perfect matches
                 (index === 0 && theatre.ratio <= relevanceCutoff) ?
 
@@ -126,8 +126,7 @@ export function displayTheatreResults(theatres) {
                 "</details>"
                 : ""
             )
-        ).join('')
-        +"</ol>";
+        ).join('');
 
         // make the search-by refocus keyboard accessible
         document.getElementById('focus-search-by-input')?.addEventListener('keydown', function(e) {
