@@ -27,8 +27,11 @@ def get_sitemap(max_retries:int=5):
             break
 
         except requests.exceptions.HTTPError:
-            print(f"Something went wrong. Retrying in {5*attempt} seconds")
-            time.sleep(20 + attempt*5)
+            if attempt == max_retries-1:
+                continue
+            timeout = 20 + attempt*5
+            print(f"Something went wrong (status code {response.status_code}). Retrying in {timeout} seconds")
+            time.sleep(timeout)
             continue
     
     if response.status_code != 200:
@@ -77,19 +80,28 @@ class SyncDatabase:
 
     def run(self, force_update=False):
         print("Loading sitemap...", end=" ")
-        self.save_sitemap()
+        self.load_sitemap()
         print("Complete")
 
-        if self.is_out_of_date() or force_update:
-            print("Database is out of date. Proceeding with update.")
-            self.start_time = dt.now()  # noqa: DTZ005
+        # check if out of date
+            # if forced continue anyway
 
-            self.get_new_theatres()
-            self.update_database()
-
-            print(f"Database update complete in {dt.now()-self.start_time}")  # noqa: DTZ005
+        if not self.is_out_of_date():
+            print("Database is up to date.", end=" ")
+            if not force_update:
+                return
         else:
-            print("Database is up to date.")
+            print("Database is out of date.", end=" ")
+
+        if force_update:
+            print("'force_update' is set to 'true'.", end=" ")
+        print("Proceeding with update.")
+        self.start_time = dt.now()  # noqa: DTZ005
+
+        self.get_new_theatres()
+        self.update_database()
+
+        print(f"Database update complete in {dt.now()-self.start_time}")  # noqa: DTZ005
 
     def load_sitemap(self):
         self.sitemap = get_sitemap();

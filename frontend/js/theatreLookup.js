@@ -21,7 +21,7 @@ export function updateSelectedTheatreDisplay() {
     
     document.getElementById('selected-theatre-message').innerHTML = 
     (selectedTheatre !== null) ? 
-    `<b>Your Theatre:</b> <button onclick="populateTheatreSidebar('${selectedTheatre.url}')" class="theatre">${selectedTheatre.name}</button>`
+    `<b>Your Theatre:</b> <button onclick="populateTheatreSidebar('${selectedTheatre.url}')" class="theatre">${selectedTheatre.name} - ${selectedTheatre.address.addressLocality}</button>`
     : 'No theatre selected yet.';
 
     const selectTheatreButton = document.getElementById("select-theatre-button");
